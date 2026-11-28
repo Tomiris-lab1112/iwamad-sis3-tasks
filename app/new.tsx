@@ -5,30 +5,34 @@ import {
   TextInput,
   Pressable,
   StyleSheet,
-  Alert,
 } from 'react-native';
 import { router } from 'expo-router';
 import { useTasks } from '../src/context/TasksContext';
 
 export default function NewTaskScreen() {
   const [title, setTitle] = useState('');
+  const [error, setError] = useState('');
   const { tasks, addTask } = useTasks();
 
   const handleSave = () => {
     const cleanTitle = title.trim();
 
     if (!cleanTitle) {
-      Alert.alert('Empty task', 'Please enter a task title.');
+      setError('Please enter a task title.');
       return;
     }
 
-    if (tasks.some(task =>
-      task.title.toLowerCase() === cleanTitle.toLowerCase()
-    )) {
-      Alert.alert('Duplicate task', 'This task already exists.');
+    const alreadyExists = tasks.some(
+      (task) =>
+        task.title.toLowerCase() === cleanTitle.toLowerCase()
+    );
+
+    if (alreadyExists) {
+      setError('This task already exists.');
       return;
     }
 
+    setError('');
     addTask(cleanTitle);
     setTitle('');
     router.back();
@@ -37,23 +41,33 @@ export default function NewTaskScreen() {
   return (
     <View style={styles.container}>
       <Text style={styles.heading}>Create a New Task</Text>
+
       <Text style={styles.label}>Task Title</Text>
 
       <TextInput
-        style={styles.input}
+        style={[styles.input, error ? styles.inputError : null]}
         placeholder="Enter your task..."
         value={title}
-        onChangeText={setTitle}
+        onChangeText={(text) => {
+          setTitle(text);
+          setError('');
+        }}
         returnKeyType="done"
         onSubmitEditing={handleSave}
       />
 
+      {error ? (
+        <Text style={styles.error} accessibilityRole="alert">
+          {error}
+        </Text>
+      ) : null}
+
       <Pressable
-        onPress={handleSave}
         style={({ pressed }) => [
           styles.button,
-          pressed && { opacity: 0.7 },
+          pressed && styles.pressed,
         ]}
+        onPress={handleSave}
       >
         <Text style={styles.buttonText}>Save Task</Text>
       </Pressable>
@@ -77,6 +91,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 16,
     fontWeight: '600',
+    color: '#334155',
     marginBottom: 10,
   },
   input: {
@@ -86,7 +101,16 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 16,
     fontSize: 16,
-    marginBottom: 24,
+    marginBottom: 12,
+  },
+  inputError: {
+    borderColor: '#DC2626',
+    borderWidth: 2,
+  },
+  error: {
+    color: '#DC2626',
+    fontSize: 14,
+    marginBottom: 16,
   },
   button: {
     backgroundColor: '#2563EB',
@@ -95,6 +119,9 @@ const styles = StyleSheet.create({
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  pressed: {
+    opacity: 0.7,
   },
   buttonText: {
     color: '#FFFFFF',
